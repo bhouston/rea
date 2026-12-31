@@ -1,5 +1,5 @@
 import { fitsPeRvaSpan } from './src/native/pe/PeRvaSpans.ts';
-import { peOptionalHeaderReadBytes } from './src/domain/peOptionalHeader.ts';
+import { peOptionalHeaderReadBytes, requirePeOptionalHeaderExtent } from './src/domain/peOptionalHeader.ts';
 import { admitElfLoadSegment } from './src/domain/elfProgramHeader.ts';
 import { findCounterexample } from '@verifyscript/core';
 import { hasMachoMagic, inspectFatSliceBounds, readFatHeaderPrefix } from './src/domain/apple/machoContainer.ts';
@@ -170,4 +170,22 @@ if (rvaFailure) {
   process.exitCode = 1;
 } else {
   console.log('PE RVA spans: no counterexample in 5000 generated inputs');
+}
+const optionalExtentFailure = findCounterexample(
+  (integer) => ({ fileSize: integer(-100, 1000), offset: integer(-100, 1000), requiredBytes: integer(-100, 1000) }),
+  ({ fileSize, offset, requiredBytes }) => {
+    try {
+      const result = requirePeOptionalHeaderExtent(fileSize, offset, requiredBytes);
+      return result >= 0 && result >= requiredBytes;
+    } catch {
+      return true;
+    }
+  },
+  { numRuns: 5000 },
+);
+if (optionalExtentFailure) {
+  console.error(optionalExtentFailure);
+  process.exitCode = 1;
+} else {
+  console.log('PE optional header extent: no counterexample in 5000 generated inputs');
 }
