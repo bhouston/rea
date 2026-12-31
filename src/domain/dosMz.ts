@@ -4,7 +4,7 @@ import { err, ok, type Result } from "./result.js";
 export const DOS_MZ_FIXED_HEADER_BYTES = 28;
 
 export const hasDosMzMagic = (bytes: Uint8Array): boolean =>
-  bytes[0] === 0x4d && bytes[1] === 0x5a;
+  bytes.length >= 2 && bytes[0] === 0x4d && bytes[1] === 0x5a;
 
 const dosMzMagic = (bytes: Uint8Array): MzHeaderEvidence["magic"] =>
   bytes.length >= 2
