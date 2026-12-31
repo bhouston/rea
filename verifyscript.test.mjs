@@ -1,5 +1,5 @@
 import { findCounterexample } from '@verifyscript/core';
-import { hasMachoMagic } from './src/domain/apple/machoContainer.ts';
+import { hasMachoMagic, inspectFatSliceBounds } from './src/domain/apple/machoContainer.ts';
 import { computePeOverlay } from './src/domain/native/peOverlay.ts';
 import { elfNoteSectionStorage, isElfNotePadding, readElfNoteHeader, readElfNoteFrame } from './src/domain/native/elfNoteLayout.ts';
 
@@ -86,4 +86,20 @@ if (machoFailure) {
   process.exitCode = 1;
 } else {
   console.log('Mach-O magic length: no counterexample in 5000 generated inputs');
+}
+const fatBoundsFailure = findCounterexample(
+  (integer) => ({ declaration: { index: integer(0, 16), offset: integer(-20, 1000), size: integer(-20, 1000) },
+    containerSize: integer(0, 1000), tableEnd: integer(0, 1000) }),
+  ({ declaration, containerSize, tableEnd }) => {
+    const result = inspectFatSliceBounds(declaration, containerSize, tableEnd);
+    return result !== null || (declaration.offset >= tableEnd && declaration.size > 0
+      && declaration.size <= containerSize - declaration.offset);
+  },
+  { numRuns: 5000 },
+);
+if (fatBoundsFailure) {
+  console.error(fatBoundsFailure);
+  process.exitCode = 1;
+} else {
+  console.log('Mach-O FAT slice bounds: no counterexample in 5000 generated inputs');
 }
