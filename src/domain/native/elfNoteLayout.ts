@@ -79,8 +79,11 @@ export const readElfNoteFrame = (
   return ok({ namesz, descsz, type, descriptor, next, framing });
 };
 
+/**
+ * @ensures result === bytes.every((byte) => byte === 0)
+ */
 export const isElfNotePadding = (bytes: Uint8Array): boolean => {
-  for (let i = 0; i < bytes.byteLength; i += 1) {
+  for (let i = 0; i < bytes.length; i += 1) {
     if (bytes[i] !== 0) return false;
   }
   return true;
