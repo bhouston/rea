@@ -6,6 +6,11 @@ import { partitionPoint } from "../../kernel/partitionPoint.js";
 export const ELF_NOTE_HEADER_BYTES = 12;
 export type ElfNoteAlignment = 4 | 8;
 
+/**
+ * @ensures (result === 'not-note') === (section.type !== 7)
+ * @ensures result !== 'compressed' || section.compressed
+ * @ensures result !== 'uncompressed' || !section.compressed
+ */
 export const elfNoteSectionStorage = (section: {
   readonly type: number;
   readonly compressed: boolean;
