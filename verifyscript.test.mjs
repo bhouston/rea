@@ -1,4 +1,5 @@
 import { findCounterexample } from '@verifyscript/core';
+import { hasMachoMagic } from './src/domain/apple/machoContainer.ts';
 import { computePeOverlay } from './src/domain/native/peOverlay.ts';
 import { elfNoteSectionStorage, isElfNotePadding, readElfNoteHeader, readElfNoteFrame } from './src/domain/native/elfNoteLayout.ts';
 
@@ -74,4 +75,15 @@ if (overlayFailure) {
   process.exitCode = 1;
 } else {
   console.log('PE overlay: no counterexample in 5000 generated inputs');
+}
+const machoFailure = findCounterexample(
+  (integer) => ({ bytes: Uint8Array.from({ length: integer(0, 8) }, () => integer(0, 255)) }),
+  ({ bytes }) => bytes.length >= 4 || !hasMachoMagic(bytes),
+  { numRuns: 5000 },
+);
+if (machoFailure) {
+  console.error(machoFailure);
+  process.exitCode = 1;
+} else {
+  console.log('Mach-O magic length: no counterexample in 5000 generated inputs');
 }
