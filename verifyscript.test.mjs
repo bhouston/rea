@@ -1,5 +1,5 @@
 import { findCounterexample } from '@verifyscript/core';
-import { hasMachoMagic, inspectFatSliceBounds } from './src/domain/apple/machoContainer.ts';
+import { hasMachoMagic, inspectFatSliceBounds, readFatHeaderPrefix } from './src/domain/apple/machoContainer.ts';
 import { computePeOverlay } from './src/domain/native/peOverlay.ts';
 import { elfNoteSectionStorage, isElfNotePadding, readElfNoteHeader, readElfNoteFrame } from './src/domain/native/elfNoteLayout.ts';
 
@@ -102,4 +102,15 @@ if (fatBoundsFailure) {
   process.exitCode = 1;
 } else {
   console.log('Mach-O FAT slice bounds: no counterexample in 5000 generated inputs');
+}
+const fatPrefixFailure = findCounterexample(
+  (integer) => ({ bytes: Uint8Array.from({ length: integer(0, 16) }, () => integer(0, 255)) }),
+  ({ bytes }) => (readFatHeaderPrefix(bytes).state === 'unknown') === (bytes.length < 4),
+  { numRuns: 5000 },
+);
+if (fatPrefixFailure) {
+  console.error(fatPrefixFailure);
+  process.exitCode = 1;
+} else {
+  console.log('Mach-O FAT prefix: no counterexample in 5000 generated inputs');
 }
