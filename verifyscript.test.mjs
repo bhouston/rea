@@ -1,4 +1,5 @@
 import { findCounterexample } from '@verifyscript/core';
+import { computePeOverlay } from './src/domain/native/peOverlay.ts';
 import { elfNoteSectionStorage, isElfNotePadding, readElfNoteHeader, readElfNoteFrame } from './src/domain/native/elfNoteLayout.ts';
 
 const failure = findCounterexample(
@@ -51,4 +52,26 @@ if (frameFailure) {
   process.exitCode = 1;
 } else {
   console.log('ELF note header and frame: no counterexample in 5000 generated inputs');
+}
+const overlayFailure = findCounterexample(
+  (integer) => {
+    const fileSize = integer(1, 4096);
+    const sizeOfHeaders = integer(0, fileSize);
+    const pointer = integer(0, fileSize);
+    const size = integer(0, fileSize - pointer);
+    const alignment = integer(1, 1024);
+    return { fileSize, headers: { sizeOfHeaders, sectionAlignment: alignment, fileAlignment: alignment,
+      sections: [{ index: 0, name: 'section', pointerToRawData: pointer, sizeOfRawData: size, characteristics: 0 }] } };
+  },
+  ({ headers, fileSize }) => {
+    const result = computePeOverlay(headers, fileSize, undefined);
+    return result.file_size === fileSize && result.present === (result.image_end < fileSize);
+  },
+  { numRuns: 5000 },
+);
+if (overlayFailure) {
+  console.error(overlayFailure);
+  process.exitCode = 1;
+} else {
+  console.log('PE overlay: no counterexample in 5000 generated inputs');
 }
