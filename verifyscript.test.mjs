@@ -1,5 +1,5 @@
 import { findCounterexample } from '@verifyscript/core';
-import { elfNoteSectionStorage, isElfNotePadding } from './src/domain/native/elfNoteLayout.ts';
+import { elfNoteSectionStorage, isElfNotePadding, readElfNoteHeader, readElfNoteFrame } from './src/domain/native/elfNoteLayout.ts';
 
 const failure = findCounterexample(
   (integer) => ({ bytes: Uint8Array.from({ length: integer(0, 64) }, () => integer(0, 3)) }),
@@ -28,4 +28,27 @@ if (sectionFailure) {
   process.exitCode = 1;
 } else {
   console.log('elfNoteSectionStorage: no counterexample in 5000 generated inputs');
+}
+const frameFailure = findCounterexample(
+  (integer) => ({
+    bytes: Uint8Array.from({ length: integer(0, 64) }, () => integer(0, 255)),
+    littleEndian: integer(0, 1) === 1,
+    alignment: integer(0, 1) === 1 ? 4 : 8,
+    remaining: integer(0, 64),
+  }),
+  ({ bytes, littleEndian, alignment, remaining }) => {
+    const header = readElfNoteHeader(bytes, littleEndian, 0, remaining);
+    const frame = readElfNoteFrame(bytes, littleEndian, alignment, remaining);
+    return (!header.ok || (header.value.namesz >= 0 && header.value.descsz >= 0 && header.value.type >= 0))
+      && (!frame.ok || (frame.value.descriptor % alignment === 0
+        && frame.value.next % alignment === 0
+        && (frame.value.framing !== 'complete' || frame.value.next <= remaining)));
+  },
+  { numRuns: 5000 },
+);
+if (frameFailure) {
+  console.error(frameFailure);
+  process.exitCode = 1;
+} else {
+  console.log('ELF note header and frame: no counterexample in 5000 generated inputs');
 }
