@@ -1,3 +1,4 @@
+import { admitElfLoadSegment } from './src/domain/elfProgramHeader.ts';
 import { findCounterexample } from '@verifyscript/core';
 import { hasMachoMagic, inspectFatSliceBounds, readFatHeaderPrefix } from './src/domain/apple/machoContainer.ts';
 import { computePeOverlay } from './src/domain/native/peOverlay.ts';
@@ -113,4 +114,17 @@ if (fatPrefixFailure) {
   process.exitCode = 1;
 } else {
   console.log('Mach-O FAT prefix: no counterexample in 5000 generated inputs');
+}
+const segmentFailure = findCounterexample(
+  (integer) => ({ segment: { virtualAddress: BigInt(integer(0, 100000)),
+    memorySize: BigInt(integer(0, 100000)), fileSize: BigInt(integer(0, 100000)) },
+    bits: integer(0, 1) === 1 ? 32 : 64 }),
+  ({ segment, bits }) => !admitElfLoadSegment(segment, bits).ok || segment.fileSize <= segment.memorySize,
+  { numRuns: 5000 },
+);
+if (segmentFailure) {
+  console.error(segmentFailure);
+  process.exitCode = 1;
+} else {
+  console.log('ELF load segment: no counterexample in 5000 generated inputs');
 }
