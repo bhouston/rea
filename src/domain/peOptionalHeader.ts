@@ -31,6 +31,13 @@ export const requirePeOptionalHeaderExtent = (
   return availableBytes;
 };
 
+/**
+ * The loader reads up to 112 fixed bytes and 16 eight-byte directory entries.
+ * @ensures implies(Number.isFinite(sizeOfOptionalHeader) && Number.isFinite(available) && available >= 0, result >= 0 && result <= available)
+ * @ensures implies(Number.isFinite(sizeOfOptionalHeader) && Number.isFinite(available) && sizeOfOptionalHeader >= 0 && sizeOfOptionalHeader <= available, result >= sizeOfOptionalHeader)
+ * @ensures implies(Number.isFinite(sizeOfOptionalHeader) && Number.isFinite(available) && available >= 0, result >= Math.min(available, 240))
+ * @ensures implies(Number.isFinite(sizeOfOptionalHeader) && Number.isFinite(available) && available < 0, result === 0)
+ */
 export const peOptionalHeaderReadBytes = (
   sizeOfOptionalHeader: number,
   available: number,

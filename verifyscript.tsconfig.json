@@ -1,4 +1,4 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src/domain/native/elfNoteLayout.ts"]
+  "include": ["src/domain/native/elfNoteLayout.ts", "src/domain/peOptionalHeader.ts"]
 }

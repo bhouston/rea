@@ -1,3 +1,4 @@
+import { peOptionalHeaderReadBytes } from './src/domain/peOptionalHeader.ts';
 import { admitElfLoadSegment } from './src/domain/elfProgramHeader.ts';
 import { findCounterexample } from '@verifyscript/core';
 import { hasMachoMagic, inspectFatSliceBounds, readFatHeaderPrefix } from './src/domain/apple/machoContainer.ts';
@@ -127,4 +128,25 @@ if (segmentFailure) {
   process.exitCode = 1;
 } else {
   console.log('ELF load segment: no counterexample in 5000 generated inputs');
+}
+const optionalHeaderFailure = findCounterexample(
+  (integer) => {
+    const numbers = [NaN, Infinity, -Infinity, -0, integer(-10, 500)];
+    return { sizeOfOptionalHeader: numbers[integer(0, 4)], available: numbers[integer(0, 4)] };
+  },
+  ({ sizeOfOptionalHeader, available }) => {
+    const result = peOptionalHeaderReadBytes(sizeOfOptionalHeader, available);
+    const finite = Number.isFinite(sizeOfOptionalHeader) && Number.isFinite(available);
+    return (!finite || available < 0 || (result >= 0 && result <= available))
+      && (!finite || sizeOfOptionalHeader < 0 || sizeOfOptionalHeader > available || result >= sizeOfOptionalHeader)
+      && (!finite || available < 0 || result >= Math.min(available, 240))
+      && (!finite || available >= 0 || result === 0);
+  },
+  { numRuns: 5000 },
+);
+if (optionalHeaderFailure) {
+  console.error(optionalHeaderFailure);
+  process.exitCode = 1;
+} else {
+  console.log('PE optional header read bounds: no counterexample in 5000 generated inputs');
 }
