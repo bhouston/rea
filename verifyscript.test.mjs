@@ -1,3 +1,4 @@
+import { hasDosMzMagic } from './src/domain/dosMz.ts';
 import { fitsPeRvaSpan } from './src/native/pe/PeRvaSpans.ts';
 import { peOptionalHeaderReadBytes, requirePeOptionalHeaderExtent } from './src/domain/peOptionalHeader.ts';
 import { admitElfLoadSegment } from './src/domain/elfProgramHeader.ts';
@@ -188,4 +189,22 @@ if (optionalExtentFailure) {
   process.exitCode = 1;
 } else {
   console.log('PE optional header extent: no counterexample in 5000 generated inputs');
+}
+const mzFailure = findCounterexample(
+  (integer) => {
+    const values = [0x4d, 0x5a, integer(0, 255)];
+    return { bytes: Uint8Array.from({ length: integer(0, 8) }, () => values[integer(0, 2)]) };
+  },
+  ({ bytes }) => {
+    const result = hasDosMzMagic(bytes);
+    return (!result || (bytes.length >= 2 && bytes[0] === 0x4d && bytes[1] === 0x5a))
+      && (!(bytes.length >= 2 && bytes[0] === 0x4d && bytes[1] === 0x5a) || result);
+  },
+  { numRuns: 5000 },
+);
+if (mzFailure) {
+  console.error(mzFailure);
+  process.exitCode = 1;
+} else {
+  console.log('DOS MZ signature: no counterexample in 5000 generated inputs');
 }

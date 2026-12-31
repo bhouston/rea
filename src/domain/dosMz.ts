@@ -3,6 +3,10 @@ import { err, ok, type Result } from "./result.js";
 
 export const DOS_MZ_FIXED_HEADER_BYTES = 28;
 
+/**
+ * @ensures !result || (bytes.length >= 2 && bytes[0] === 0x4d && bytes[1] === 0x5a)
+ * @ensures implies(bytes.length >= 2 && bytes[0] === 0x4d && bytes[1] === 0x5a, result)
+ */
 export const hasDosMzMagic = (bytes: Uint8Array): boolean =>
   bytes.length >= 2 && bytes[0] === 0x4d && bytes[1] === 0x5a;
 
