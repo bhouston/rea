@@ -1,3 +1,4 @@
+import { fitsPeRvaSpan } from './src/native/pe/PeRvaSpans.ts';
 import { peOptionalHeaderReadBytes } from './src/domain/peOptionalHeader.ts';
 import { admitElfLoadSegment } from './src/domain/elfProgramHeader.ts';
 import { findCounterexample } from '@verifyscript/core';
@@ -149,4 +150,24 @@ if (optionalHeaderFailure) {
   process.exitCode = 1;
 } else {
   console.log('PE optional header read bounds: no counterexample in 5000 generated inputs');
+}
+const rvaFailure = findCounterexample(
+  (integer) => {
+    const values = [NaN, Infinity, -Infinity, -0, 4294967295, 4294967296,
+      integer(-10, 10), 4294967296 + integer(-10, 10)];
+    return { rva: values[integer(0, 7)], size: values[integer(0, 7)] };
+  },
+  ({ rva, size }) => {
+    const result = fitsPeRvaSpan(rva, size);
+    return (!result || (rva >= 0 && size > 0 && rva + size <= 4294967296))
+      && (!(rva === 0 && size === 1) || result)
+      && (!(rva === 4294967295 && size === 1) || result);
+  },
+  { numRuns: 5000 },
+);
+if (rvaFailure) {
+  console.error(rvaFailure);
+  process.exitCode = 1;
+} else {
+  console.log('PE RVA spans: no counterexample in 5000 generated inputs');
 }
